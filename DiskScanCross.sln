@@ -1,0 +1,40 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DiskScanCross.Core", "src\DiskScanCross.Core\DiskScanCross.Core.csproj", "{E12921B9-CEDF-57BE-81FF-DEAD8AED8610}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DiskScanCross.Web", "src\DiskScanCross.Web\DiskScanCross.Web.csproj", "{A139DE7C-2C8A-5DD8-BF6E-2EFB3D128A74}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DiskScanCross.Core.Tests", "tests\DiskScanCross.Core.Tests\DiskScanCross.Core.Tests.csproj", "{4FD7CBB0-0F3B-5041-87B3-C3D6B9795D78}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GenTree", "tools\gen-tree\GenTree.csproj", "{4BFC8745-EA7E-5166-AB6A-2135612908DD}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E12921B9-CEDF-57BE-81FF-DEAD8AED8610}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E12921B9-CEDF-57BE-81FF-DEAD8AED8610}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E12921B9-CEDF-57BE-81FF-DEAD8AED8610}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E12921B9-CEDF-57BE-81FF-DEAD8AED8610}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A139DE7C-2C8A-5DD8-BF6E-2EFB3D128A74}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A139DE7C-2C8A-5DD8-BF6E-2EFB3D128A74}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A139DE7C-2C8A-5DD8-BF6E-2EFB3D128A74}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A139DE7C-2C8A-5DD8-BF6E-2EFB3D128A74}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4FD7CBB0-0F3B-5041-87B3-C3D6B9795D78}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4FD7CBB0-0F3B-5041-87B3-C3D6B9795D78}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4FD7CBB0-0F3B-5041-87B3-C3D6B9795D78}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4FD7CBB0-0F3B-5041-87B3-C3D6B9795D78}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4BFC8745-EA7E-5166-AB6A-2135612908DD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4BFC8745-EA7E-5166-AB6A-2135612908DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4BFC8745-EA7E-5166-AB6A-2135612908DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4BFC8745-EA7E-5166-AB6A-2135612908DD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

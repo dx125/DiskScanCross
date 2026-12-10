@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiskScanCross</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #d9dde5;
+    --accent: #2f6fed; --accent-text: #ffffff; --bar: #8fb0f5; --bar-dir: #4f82ee; --danger: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171d; --panel: #1c2028; --text: #e6e9ef; --muted: #8b93a3; --line: #2c323d;
+      --accent: #5b8cf5; --accent-text: #0d1117; --bar: #3a5190; --bar-dir: #4f73d6; --danger: #ff7b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; gap: 16px; align-items: baseline; }
+  header h1 { font-size: 17px; margin: 0; }
+  header span { color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 60px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input[type=text] { flex: 1 1 320px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
+  button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: .5; cursor: default; }
+  label.check { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .status { color: var(--muted); margin-top: 8px; min-height: 20px; word-break: break-all; }
+  .status.error { color: var(--danger); }
+  nav.tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+  nav.tabs button { border-radius: 4px 4px 0 0; }
+  nav.tabs button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .crumbs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; align-items: center; }
+  .crumbs a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .crumbs a:hover { text-decoration: underline; }
+  .crumbs .sep { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.name { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td.name a { color: var(--accent); cursor: pointer; }
+  td.bar { width: 28%; }
+  .barbox { background: var(--line); height: 10px; border-radius: 2px; overflow: hidden; }
+  .barfill { height: 100%; background: var(--bar); }
+  .barfill.dir { background: var(--bar-dir); }
+  .cloud { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .group { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; }
+  .group h4 { margin: 0 0 4px; font-size: 13px; }
+  .group ul { margin: 2px 0 6px 18px; padding: 0; word-break: break-all; color: var(--muted); }
+  .hidden { display: none; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>DiskScanCross</h1>
+  <span id="platform"></span>
+</header>
+<main>
+  <section class="card">
+    <div class="row">
+      <input id="scan-path" type="text" placeholder="Folder or drive to scan" spellcheck="false">
+      <button id="scan-start" class="primary">Scan</button>
+      <button id="scan-cancel" disabled>Cancel</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label class="check"><input id="scan-one-fs" type="checkbox" checked> Stay on one file system (skip other mounts)</label>
+    </div>
+    <div id="scan-status" class="status"></div>
+  </section>
+
+  <nav class="tabs">
+    <button data-tab="folders" class="active">Folders</button>
+    <button data-tab="files">Largest files</button>
+    <button data-tab="duplicates">Duplicates</button>
+  </nav>
+
+  <section id="tab-folders" class="card">
+    <div id="crumbs" class="crumbs"></div>
+    <div id="folder-table"><span class="muted">Start a scan to see where the space goes.</span></div>
+  </section>
+
+  <section id="tab-files" class="card hidden">
+    <div id="files-table"><span class="muted">Start a scan first.</span></div>
+  </section>
+
+  <section id="tab-duplicates" class="card hidden">
+    <div class="row">
+      <input id="dup-left" type="text" placeholder="First folder" spellcheck="false">
+      <input id="dup-right" type="text" placeholder="Second folder" spellcheck="false">
+      <button id="dup-start" class="primary">Find duplicates</button>
+      <button id="dup-cancel" disabled>Cancel</button>
+    </div>
+    <div id="dup-status" class="status"></div>
+    <div id="dup-result"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+// ---- helpers ----------------------------------------------------------------------------------
+
+// File names come from the disk and may contain anything, so the page is built with textContent only.
+function h(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) node.append(child);
+  return node;
+}
+
+const $ = (id) => document.getElementById(id);
+
+function formatSize(bytes) {
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let value = bytes, unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return (unit === 0 ? String(value) : value.toFixed(value >= 100 ? 0 : 1)) + " " + units[unit];
+}
+
+function formatCount(n) { return n.toLocaleString("en-US"); }
+
+async function api(method, url, body) {
+  const response = await fetch(url, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error((data && data.error) || response.statusText);
+  return data;
+}
+
+function setStatus(element, text, isError) {
+  element.textContent = text;
+  element.classList.toggle("error", !!isError);
+}
+
+function sizeTable(rows, columns) {
+  const head = h("tr", {}, ...columns.map((c) => h("th", { class: c.num ? "num" : "" }, c.title)));
+  return h("table", {}, h("thead", {}, head), h("tbody", {}, ...rows));
+}
+
+function barCell(percent, isDirectory) {
+  const fill = h("div", { class: "barfill" + (isDirectory ? " dir" : "") });
+  fill.style.width = Math.max(0, Math.min(100, percent)).toFixed(1) + "%";
+  return h("td", { class: "bar" }, h("div", { class: "barbox" }, fill));
+}
+
+// ---- tabs -------------------------------------------------------------------------------------
+
+for (const button of document.querySelectorAll("nav.tabs button")) {
+  button.addEventListener("click", () => {
+    for (const other of document.querySelectorAll("nav.tabs button")) {
+      other.classList.toggle("active", other === button);
+      $("tab-" + other.dataset.tab).classList.toggle("hidden", other !== button);
+    }
+    if (button.dataset.tab === "files") loadLargestFiles();
+  });
+}
+
+// ---- scanning ---------------------------------------------------------------------------------
+
+let currentScan = null;   // id of the scan being shown
+let pollTimer = null;
+
+async function startScan() {
+  const path = $("scan-path").value.trim();
+  try {
+    stopPolling();
+    const request = { paths: path ? [path] : null, stayOnFileSystem: $("scan-one-fs").checked };
+    const job = await api("POST", "/api/scans", request);
+    currentScan = job.id;
+    $("scan-start").disabled = true;
+    $("scan-cancel").disabled = false;
+    pollScan();
+  } catch (error) {
+    setStatus($("scan-status"), error.message, true);
+  }
+}
+
+async function cancelScan() {
+  if (!currentScan) return;
+  try { await api("DELETE", "/api/scans/" + currentScan); } catch (_) { /* already gone */ }
+  stopPolling();
+  currentScan = null;
+  $("scan-start").disabled = false;
+  $("scan-cancel").disabled = true;
+  setStatus($("scan-status"), "Canceled.");
+}
+
+function stopPolling() { if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; } }
+
+async function pollScan() {
+  const id = currentScan;
+  try {
+    const status = await api("GET", "/api/scans/" + id);
+    if (id !== currentScan) return;
+
+    if (status.state === "running") {
+      setStatus($("scan-status"),
+        `Scanning… ${formatCount(status.files)} files, ${formatCount(status.directories)} folders, ${formatSize(status.bytes)}  ${status.currentPath || ""}`);
+      pollTimer = setTimeout(pollScan, 500);
+      return;
+    }
+
+    $("scan-start").disabled = false;
+    $("scan-cancel").disabled = true;
+
+    if (status.state === "completed") {
+      setStatus($("scan-status"),
+        `Done: ${formatCount(status.files)} files, ${formatCount(status.directories)} folders, ${formatSize(status.totalSize)} in ${status.description}`);
+      showFolder("");
+    } else {
+      setStatus($("scan-status"), status.state === "failed" ? "Scan failed: " + status.error : "Scan " + status.state + ".", true);
+    }
+  } catch (error) {
+    setStatus($("scan-status"), error.message, true);
+    $("scan-start").disabled = false;
+    $("scan-cancel").disabled = true;
+  }
+}
+
+$("scan-start").addEventListener("click", startScan);
+$("scan-cancel").addEventListener("click", cancelScan);
+$("scan-path").addEventListener("keydown", (e) => { if (e.key === "Enter") startScan(); });
+
+// ---- folder view ------------------------------------------------------------------------------
+
+async function showFolder(path) {
+  if (!currentScan) return;
+  try {
+    const data = await api("GET", `/api/scans/${currentScan}/node?path=${encodeURIComponent(path)}`);
+
+    const crumbs = $("crumbs");
+    crumbs.replaceChildren();
+    data.breadcrumb.forEach((crumb, index) => {
+      if (index > 0) crumbs.append(h("span", { class: "sep" }, "›"));
+      const last = index === data.breadcrumb.length - 1;
+      crumbs.append(last ? h("strong", {}, crumb.name) : h("a", { onclick: () => showFolder(crumb.path) }, crumb.name));
+    });
+    crumbs.append(h("span", { class: "muted" }, "  " + formatSize(data.node.size)));
+
+    const rows = data.children.map((child) => {
+      const label = child.isDirectory
+        ? h("a", { onclick: () => showFolder(child.path), title: child.path }, child.name + "/")
+        : h("span", { title: child.path }, child.name);
+      const nameCell = h("td", { class: "name" }, label);
+      if (child.isCloudOnly) nameCell.append(h("span", { class: "cloud" }, "cloud only"));
+      return h("tr", {}, nameCell, barCell(child.percent, child.isDirectory),
+        h("td", { class: "num" }, formatSize(child.size)),
+        h("td", { class: "num" }, child.percent.toFixed(1) + " %"));
+    });
+
+    if (data.otherCount > 0) {
+      const percent = data.node.size > 0 ? data.otherSize * 100 / data.node.size : 0;
+      rows.push(h("tr", {}, h("td", { class: "name muted" }, `… ${formatCount(data.otherCount)} smaller items`),
+        barCell(percent, false), h("td", { class: "num" }, formatSize(data.otherSize)),
+        h("td", { class: "num" }, percent.toFixed(1) + " %")));
+    }
+
+    const table = rows.length
+      ? sizeTable(rows, [{ title: "Name" }, { title: "" }, { title: "Size", num: true }, { title: "Share", num: true }])
+      : h("span", { class: "muted" }, "Empty.");
+    $("folder-table").replaceChildren(table);
+  } catch (error) {
+    $("folder-table").replaceChildren(h("span", { class: "status error" }, error.message));
+  }
+}
+
+// ---- largest files ----------------------------------------------------------------------------
+
+async function loadLargestFiles() {
+  if (!currentScan) return;
+  try {
+    const files = await api("GET", `/api/scans/${currentScan}/largest-files?limit=100`);
+    const rows = files.map((file) => h("tr", {},
+      h("td", { class: "name", title: file.path }, file.name),
+      h("td", { class: "muted", style: "word-break:break-all" }, file.path),
+      h("td", { class: "num" }, formatSize(file.size))));
+    $("files-table").replaceChildren(
+      rows.length ? sizeTable(rows, [{ title: "Name" }, { title: "Path" }, { title: "Size", num: true }])
+                  : h("span", { class: "muted" }, "No files."));
+  } catch (error) {
+    $("files-table").replaceChildren(h("span", { class: "status error" }, error.message));
+  }
+}
+
+// ---- duplicates -------------------------------------------------------------------------------
+
+let currentSearch = null;
+let searchTimer = null;
+
+async function startSearch() {
+  try {
+    if (searchTimer) clearTimeout(searchTimer);
+    const job = await api("POST", "/api/duplicates", { left: $("dup-left").value, right: $("dup-right").value });
+    currentSearch = job.id;
+    $("dup-start").disabled = true;
+    $("dup-cancel").disabled = false;
+    $("dup-result").replaceChildren();
+    pollSearch();
+  } catch (error) {
+    setStatus($("dup-status"), error.message, true);
+  }
+}
+
+async function cancelSearch() {
+  if (!currentSearch) return;
+  try { await api("DELETE", "/api/duplicates/" + currentSearch); } catch (_) { /* already gone */ }
+  if (searchTimer) clearTimeout(searchTimer);
+  currentSearch = null;
+  $("dup-start").disabled = false;
+  $("dup-cancel").disabled = true;
+  setStatus($("dup-status"), "Canceled.");
+}
+
+async function pollSearch() {
+  const id = currentSearch;
+  try {
+    const data = await api("GET", "/api/duplicates/" + id);
+    if (id !== currentSearch) return;
+
+    if (data.state === "running") {
+      const text = data.phase === "Hashing"
+        ? `Comparing contents: ${formatCount(data.completed)} of ${formatCount(data.total)} files`
+        : `Scanning folders: ${formatCount(data.completed)} files found`;
+      setStatus($("dup-status"), text);
+      searchTimer = setTimeout(pollSearch, 500);
+      return;
+    }
+
+    $("dup-start").disabled = false;
+    $("dup-cancel").disabled = true;
+
+    if (data.state !== "completed") {
+      setStatus($("dup-status"), data.state === "failed" ? "Search failed: " + data.error : "Search " + data.state + ".", true);
+      return;
+    }
+
+    setStatus($("dup-status"), `${formatCount(data.groupCount)} groups, ${formatSize(data.reclaimableBytes)} could be freed.`);
+    $("dup-result").replaceChildren(...data.groups.map((group) => h("div", { class: "group" },
+      h("h4", {}, `${formatSize(group.size)} × ${group.leftCount + group.rightCount} files (${group.extension || "no extension"}), frees ${formatSize(group.reclaimableBytes)}`),
+      h("ul", {}, ...group.left.map((p) => h("li", {}, "A: " + p)), ...group.right.map((p) => h("li", {}, "B: " + p))))));
+  } catch (error) {
+    setStatus($("dup-status"), error.message, true);
+    $("dup-start").disabled = false;
+    $("dup-cancel").disabled = true;
+  }
+}
+
+$("dup-start").addEventListener("click", startSearch);
+$("dup-cancel").addEventListener("click", cancelSearch);
+
+// ---- start ------------------------------------------------------------------------------------
+
+api("GET", "/api/info").then((info) => {
+  $("platform").textContent = `${info.separator === "/" ? "Unix paths" : "Windows paths"}${info.caseInsensitive ? ", case-insensitive" : ", case-sensitive"}`;
+  $("scan-path").value = info.home;
+  $("dup-left").value = info.home;
+}).catch(() => {});
+</script>
+</body>
+</html>
