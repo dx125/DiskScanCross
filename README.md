@@ -15,7 +15,8 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start
 
-Requirements: .NET 8 SDK, a browser. Python 3 only for the smoke test.
+Requirements: .NET 8 SDK (pinned by `global.json`), a browser. Python 3 only for the smoke test.
+On a machine without internet access restore first as described [below](#without-internet-access).
 
 ```
 dotnet build DiskScanCross.sln
@@ -32,9 +33,8 @@ interface only and refuses requests addressed to other host names (see
 
 ### Without internet access
 
-NuGet needs a package source. On a machine with internet access run `scripts/pack-offline.sh` once; it
-fills `offline/packages` (not in git). Copy the repository including `offline/` to the offline machine
-and restore from it:
+NuGet needs a package source, so the packages the solution uses are committed in `offline/packages`. A plain
+clone restores from them:
 
 ```
 dotnet restore DiskScanCross.sln --configfile NuGet.offline.config
@@ -45,6 +45,9 @@ dotnet test DiskScanCross.sln --no-build
 or simply `scripts/check.sh --offline`. The default configuration is untouched, so a normal machine
 keeps restoring from nuget.org.
 
+After adding, removing or updating a package, run `scripts/pack-offline.sh` on a machine with internet access and
+commit `offline/packages` together with the project file, otherwise the offline restore fails.
+
 ## Layout
 
 | Path | What it is |
@@ -54,6 +57,7 @@ keeps restoring from nuget.org.
 | `tests/DiskScanCross.Core.Tests` | xUnit tests; they use real temporary folders. |
 | `tools/gen-tree` | Writes a reproducible synthetic file tree for tests and benchmarks. |
 | `scripts/` | `check.sh`, `smoke.py`, `pack-offline.sh`. |
+| `offline/packages` | NuGet packages for building without internet access. |
 | `docs/` | Architecture, roadmap, history, and the list of what to verify by hand. |
 
 ## Documents

@@ -53,8 +53,10 @@ PublishProfiles/
 Thumbs.db
 desktop.ini
 
-# Offline NuGet feed built by scripts/pack-offline.sh
-offline/
+# The offline NuGet feed (scripts/pack-offline.sh) is committed so that the solution builds without internet.
+# These lines override the packages/ and *.nupkg rules above.
+!offline/packages/
+!offline/packages/*.nupkg
 
 # Synthetic trees written by tools/gen-tree
 /.testdata/

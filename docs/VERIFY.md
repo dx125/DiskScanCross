@@ -92,15 +92,22 @@ refuse; with `--force` it clears and refills only a folder that holds the `.gen-
 
 ## 6. Offline restore (the target machine has no internet)
 
-On a machine with internet access: `scripts/pack-offline.sh`. Expected: `offline/packages: N packages`
-(roughly 60-90). Copy the repository including `offline/` to the offline machine, then:
+The feed `offline/packages` is committed. After a change of package references rebuild it on a machine with
+internet access with `scripts/pack-offline.sh` (expected: `offline/packages: N packages`, 15 today) and commit it.
+To prove it is complete, restore a fresh clone with an empty package cache:
+
+```
+NUGET_PACKAGES="$(mktemp -d)" dotnet restore DiskScanCross.sln --configfile NuGet.offline.config
+```
+
+Then on the offline machine:
 
 ```
 scripts/check.sh --offline
 ```
 
 Expected: restore, build, tests and smoke pass with no network. If restore asks for a package that is not in
-`offline/packages`, run the pack script again on the networked machine after `dotnet restore` succeeded there.
+`offline/packages`, run the pack script again on the networked machine and commit the result.
 
 ## 7. Performance baseline (write the numbers down)
 
@@ -119,3 +126,4 @@ whether the page stays usable. The expected order of magnitude is tens of second
 |---|---|---|---|
 | 2026-12-10 | Windows 11 Home, SDK 8.0.408 and 11.0.100-rc.2 | 1 | Passed after fixing two compile errors (a wrong interface name in `DuplicateFinderService`, missing `InternalsVisibleTo`): 0 warnings, 49 of 49 tests. |
 | 2026-12-10 | Windows 11 Home, SDK 11.0.100-rc.2, Python 3.11 | 3 | Release build and `smoke OK`, after fixing `smoke.py`, which parsed the HTML page as JSON. `scripts/check.sh` stops at the smoke step here because `python3` is the Microsoft Store stub; `python scripts/smoke.py` was run instead. |
+| 2026-12-10 | Windows 11 Home, SDK 8.0.408 | 6 | Fresh clone, empty package and HTTP caches, proxy pointing nowhere: offline restore, build, 49 of 49 tests and `smoke OK`, run step by step. With one package removed from the feed the restore fails. Needed a fix first: `NuGet.offline.config` was not valid XML. Not run on Linux or with the network physically off. |
