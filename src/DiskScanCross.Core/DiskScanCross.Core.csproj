@@ -4,4 +4,8 @@
     <RootNamespace>DiskScanCross.Core</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="DiskScanCross.Core.Tests" />
+  </ItemGroup>
+
 </Project>

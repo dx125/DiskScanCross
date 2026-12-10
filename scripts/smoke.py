@@ -40,7 +40,8 @@ def call(base, method, path, body=None):
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             text = response.read().decode()
-            return response.status, (json.loads(text) if text else None)
+            is_json = "json" in response.headers.get("Content-Type", "")  # GET / answers with HTML
+            return response.status, (json.loads(text) if text and is_json else text)
     except urllib.error.HTTPError as error:
         text = error.read().decode()
         return error.code, (json.loads(text) if text.startswith("{") else text)

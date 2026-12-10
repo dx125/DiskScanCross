@@ -11,9 +11,9 @@ namespace DiskScanCross.Core.Duplicates
     {
         private const int HashProgressStep = 32;
 
-        private readonly IDiskScanCrossService _analyzeService;
+        private readonly IDiskAnalyzeService _analyzeService;
 
-        public DuplicateFinderService(IDiskScanCrossService analyzeService)
+        public DuplicateFinderService(IDiskAnalyzeService analyzeService)
         {
             _analyzeService = analyzeService;
         }

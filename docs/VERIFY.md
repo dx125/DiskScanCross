@@ -1,8 +1,9 @@
 # What to verify
 
-The base version was written in an environment that has no .NET SDK, so **none of the C# code has been compiled
-or run yet**. The C# files were only checked for syntax with a parser, the page script with `node --check`, and
-the Python and shell scripts with their own syntax checks. Treat everything below as unverified until ticked.
+The base version was written in an environment that has no .NET SDK: the C# files were only checked for syntax
+with a parser, the page script with `node --check`, and the Python and shell scripts with their own syntax checks.
+It has since been built and tested on Windows (see the results log); Linux has not been run. Treat everything that
+the log does not cover as unverified.
 
 Record results at the bottom of this file (date, machine, result).
 
@@ -116,4 +117,5 @@ whether the page stays usable. The expected order of magnitude is tens of second
 
 | Date | Machine / OS | Section | Result |
 |---|---|---|---|
-| | | | |
+| 2026-12-10 | Windows 11 Home, SDK 8.0.408 and 11.0.100-rc.2 | 1 | Passed after fixing two compile errors (a wrong interface name in `DuplicateFinderService`, missing `InternalsVisibleTo`): 0 warnings, 49 of 49 tests. |
+| 2026-12-10 | Windows 11 Home, SDK 11.0.100-rc.2, Python 3.11 | 3 | Release build and `smoke OK`, after fixing `smoke.py`, which parsed the HTML page as JSON. `scripts/check.sh` stops at the smoke step here because `python3` is the Microsoft Store stub; `python scripts/smoke.py` was run instead. |
