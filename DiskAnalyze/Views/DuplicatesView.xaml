@@ -1,0 +1,110 @@
+<UserControl x:Class="DiskAnalyze.Views.DuplicatesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="800">
+
+    <UserControl.Resources>
+        <!-- One instance per row; its DataContext is the row's DuplicateMatchViewModel -->
+        <ContextMenu x:Key="RowContextMenu" x:Shared="False">
+            <MenuItem Header="Show file A in Explorer" Command="{Binding ShowLeftInExplorerCommand}" />
+            <MenuItem Header="Show file B in Explorer" Command="{Binding ShowRightInExplorerCommand}" />
+        </ContextMenu>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Folder A picker -->
+        <Grid Grid.Row="0" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="70" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Folder A:" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding LeftFolderPath, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Grid.Column="2" Content="Browse…" Margin="6,0,0,0"
+                    Command="{Binding BrowseLeftCommand}" />
+        </Grid>
+
+        <!-- Folder B picker -->
+        <Grid Grid.Row="1" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="70" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Folder B:" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding RightFolderPath, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Grid.Column="2" Content="Browse…" Margin="6,0,0,0"
+                    Command="{Binding BrowseRightCommand}" />
+        </Grid>
+
+        <!-- Actions / status -->
+        <Grid Grid.Row="2" Margin="0,4,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <Button Content="Find Duplicates" Style="{StaticResource Button.Primary}" Padding="14,0"
+                        Command="{Binding FindDuplicatesCommand}" />
+                <Button Content="Cancel" Padding="14,0" Margin="6,0,0,0"
+                        Command="{Binding CancelCommand}"
+                        Visibility="{Binding IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" VerticalAlignment="Center"
+                       Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+            <ProgressBar Grid.Column="2" IsIndeterminate="True" Width="120" Height="4"
+                         Visibility="{Binding IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}" />
+        </Grid>
+
+        <!-- Side-by-side results; rows of the same duplicate group share a background -->
+        <DataGrid Grid.Row="3" ItemsSource="{Binding Matches}"
+                  AutoGenerateColumns="False" IsReadOnly="True"
+                  HeadersVisibility="Column" GridLinesVisibility="All"
+                  CanUserAddRows="False" CanUserDeleteRows="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Folder A File" Width="*"
+                                    Binding="{Binding LeftName}" />
+                <DataGridTextColumn Header="Folder B File" Width="*"
+                                    Binding="{Binding RightName}" />
+                <DataGridTextColumn Header="Size" Width="Auto"
+                                    Binding="{Binding Size, Converter={StaticResource FileSizeConverter}}" />
+                <DataGridTextColumn Header="Ext" Width="Auto"
+                                    Binding="{Binding Extension}" />
+            </DataGrid.Columns>
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                    <Setter Property="ContextMenu" Value="{StaticResource RowContextMenu}" />
+                    <Setter Property="ToolTip">
+                        <Setter.Value>
+                            <MultiBinding StringFormat="A: {0}&#x0a;B: {1}">
+                                <Binding Path="LeftFullPath" />
+                                <Binding Path="RightFullPath" />
+                            </MultiBinding>
+                        </Setter.Value>
+                    </Setter>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsAlternateGroup}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Band}" />
+                        </DataTrigger>
+                        <!-- After the band, so hover still shows on shaded groups -->
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Hover}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+        </DataGrid>
+    </Grid>
+</UserControl>
