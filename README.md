@@ -1,41 +1,67 @@
-# DiskAnalyze
+# DiskScanCross
 
-A small Windows disk-usage analyzer (WPF, .NET 10). It shows where your disk space goes and finds
-duplicate files.
+A disk-usage analyzer that runs the same way on Linux and Windows. It scans folders or whole drives,
+shows where the space goes (drill-down by size), lists the largest files and finds duplicate files
+between two folders. The UI is a web page served by a small local ASP.NET Core app, so it needs only
+a .NET 8 SDK and a browser.
 
-- **Scan** all fixed drives, one drive, or any folder. Shows live progress and can be cancelled.
-- **Pie view**: the largest items (5 by default, 3–8 in Settings) plus "Other". Click a folder to drill in; hover for size and date.
-- **Bar view**: every item in the current folder, sized to the window.
-- **Side panel**: the contents of any slice, largest first ("Show contents" in the context menu, or click "Other").
-- **Show in Explorer** from any item.
-- Drive **% used**, plus how much used space the scan couldn't read (e.g. folders that need admin rights).
-- **OneDrive aware**: cloud folders are scanned, and online-only files count as 0 bytes because they take
-  no local space.
-- **Duplicates** between two folders (also when one is inside the other): content-hashed, with the total
-  space you could reclaim.
-- **Light and dark themes**, switched live; "System" follows Windows. Flat, square-cornered UI.
-- **Settings** (gear button): theme, whether and what to scan on startup, pie slice count. Saved to
-  `%LOCALAPPDATA%\DiskAnalyze\settings.json`.
+The project grew out of **DiskAnalyze**, a Windows-only WPF tool; its git history is kept in this
+repository. The WPF front end is gone, the scanning core was ported to `net8.0` and made
+cross-platform. See [docs/HISTORY.md](docs/HISTORY.md).
 
-## Build & run
+The long-term goal is a **storage index engine**: a compact on-disk index of millions of files that is
+updated incrementally, compared across time and used for duplicate search without re-reading the disk.
+The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-Requires the .NET 10 SDK (or newer) on Windows.
+## Quick start
+
+Requirements: .NET 8 SDK, a browser. Python 3 only for the smoke test.
 
 ```
-dotnet build DiskAnalyze.sln
-dotnet run --project DiskAnalyze/DiskAnalyze.csproj
-dotnet test DiskAnalyze.sln
+dotnet build DiskScanCross.sln
+dotnet test DiskScanCross.sln
+dotnet run --project src/DiskScanCross.Web
 ```
 
-## Project layout
+Open <http://127.0.0.1:5080>, enter a folder, press **Scan**. The server listens on the loopback
+interface only and refuses requests addressed to other host names (see
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#security)).
 
-| Project | Purpose |
+`scripts/check.sh` runs restore, build, tests and an end-to-end smoke test of the HTTP API
+(`scripts/smoke.py`) and prints one line per step.
+
+### Without internet access
+
+NuGet needs a package source. On a machine with internet access run `scripts/pack-offline.sh` once; it
+fills `offline/packages` (not in git). Copy the repository including `offline/` to the offline machine
+and restore from it:
+
+```
+dotnet restore DiskScanCross.sln --configfile NuGet.offline.config
+dotnet build DiskScanCross.sln --no-restore
+dotnet test DiskScanCross.sln --no-build
+```
+
+or simply `scripts/check.sh --offline`. The default configuration is untouched, so a normal machine
+keeps restoring from nuget.org.
+
+## Layout
+
+| Path | What it is |
 |---|---|
-| `DiskAnalyze.Application` | UI-agnostic core: parallel scanner, entities, duplicate finder |
-| `DiskAnalyze` | WPF app (MVVM) |
-| `DiskAnalyze.Application.Tests` | xUnit tests for the core |
+| `src/DiskScanCross.Core` | Scanner, entity tree, duplicate finder, path and mount rules. No UI, no web types. |
+| `src/DiskScanCross.Web` | ASP.NET Core minimal API and the single-page UI (embedded `Ui/index.html`). |
+| `tests/DiskScanCross.Core.Tests` | xUnit tests; they use real temporary folders. |
+| `tools/gen-tree` | Writes a reproducible synthetic file tree for tests and benchmarks. |
+| `scripts/` | `check.sh`, `smoke.py`, `pack-offline.sh`. |
+| `docs/` | Architecture, roadmap, history, and the list of what to verify by hand. |
 
-History, known issues, roadmap and design decisions are kept in [DEVELOPMENT.md](DEVELOPMENT.md).
+## Documents
+
+* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, platform rules, HTTP API, limits.
+* [docs/ROADMAP.md](docs/ROADMAP.md): the staged plan with a measurable acceptance bar per stage.
+* [docs/VERIFY.md](docs/VERIFY.md): what has and has not been run, and the manual checks.
+* [docs/HISTORY.md](docs/HISTORY.md): where the code comes from.
 
 ## License
 
