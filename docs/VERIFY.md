@@ -2,8 +2,8 @@
 
 The base version was written in an environment that has no .NET SDK: the C# files were only checked for syntax
 with a parser, the page script with `node --check`, and the Python and shell scripts with their own syntax checks.
-It has since been built and tested on Windows (see the results log); Linux has not been run. Treat everything that
-the log does not cover as unverified.
+It has since been built and tested on Windows (see the results log); Linux has not been run. Everything that
+the log does not cover is unverified.
 
 Record results at the bottom of this file (date, machine, result).
 
@@ -19,8 +19,8 @@ dotnet test DiskScanCross.sln
 ```
 
 Expected: build with no errors; **49 tests**: 41 `[Fact]` and 8 theory cases, 0 failed. A few tests return
-early on one platform (symlink tests on Windows, case-sensitivity tests on Windows and macOS); that is normal,
-they still count as passed.
+early on one platform (symlink tests on Windows, case-sensitivity tests on Windows and macOS); the test runner
+reports them as passed.
 
 If the build fails, the most likely places, in order:
 
@@ -94,6 +94,7 @@ refuse; with `--force` it clears and refills only a folder that holds the `.gen-
 
 The feed `offline/packages` is committed. After a change of package references rebuild it on a machine with
 internet access with `scripts/pack-offline.sh` (expected: `offline/packages: N packages`, 15 today) and commit it.
+`python3 scripts/check-offline-feed.py` checks that every package and every net8.0 dependency of the projects is in the feed.
 To prove it is complete, restore a fresh clone with an empty package cache:
 
 ```
